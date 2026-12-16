@@ -1,0 +1,27 @@
+# Agentic RAG Research Assistant - Dependencies
+
+# Core libraries
+langgraph>=0.0.50
+python-dotenv>=1.0.0
+numpy>=1.24.0
+
+# Search and API
+tavily-python>=0.1.0
+requests>=2.31.0
+
+# Vector DB (choose one)
+chromadb>=0.5.0
+# OR
+# qdrant-client>=1.7.0
+
+# LLM APIs
+# anthropic>=0.10.0
+# openai>=1.0.0
+
+# Database (optional)
+# psycopg2-binary>=2.9.0
+# sqlalchemy>=2.0.0
+
+# Utilities
+pydantic>=2.5.0
+logging>=0.5.1
