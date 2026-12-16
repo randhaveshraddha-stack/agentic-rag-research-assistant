@@ -17,13 +17,17 @@ class SimpleRAG:
     
     def __init__(self, 
                  vector_db_path: str = None,
-                 llm_model: str = None):
+                 llm_model: str = None,
+                 document_tool=None):
         self.vector_db_path = vector_db_path or os.getenv("VECTOR_DB_PATH", "data/vector_store")
         self.llm_model = llm_model or os.getenv("DEFAULT_MODEL", "claude-3-5-sonnet-20240620")
         
         # Initialize document search
-        from tools import DocumentSearchTool
-        self.search_tool = DocumentSearchTool(vector_db_path=self.vector_db_path)
+        if document_tool is not None:
+            self.search_tool = document_tool
+        else:
+            from tools import DocumentSearchTool
+            self.search_tool = DocumentSearchTool(vector_db_path=self.vector_db_path)
         
     def answer(self, question: str, k: int = 5) -> Dict[str, Any]:
         """Answer a question using simple single-pass RAG.
@@ -105,11 +109,14 @@ def compare_with_basic_rag(question: str, agentic_agent, k: int = 5) -> Dict[str
     """
     # Run simple RAG
     from baseline import SimpleRAG
-    simple_rag = SimpleRAG()
+    simple_rag = SimpleRAG(document_tool=agentic_agent.document_tool)
     basic_result = simple_rag.answer(question, k=k)
     
     # Run agentic RAG
-    agent_result = agentic_agent.ask(question, max_steps=3)
+    agent_result = agentic_agent.ask(question, max_steps=5)
+    agent_meta = agent_result.get("metadata", {})
+    agent_cost = agent_meta.get("cost", 0.0)
+    agent_steps = agent_meta.get("steps_executed", len(agent_result.get("steps", [])))
     
     # Build comparison
     comparison = {
@@ -124,17 +131,20 @@ def compare_with_basic_rag(question: str, agentic_agent, k: int = 5) -> Dict[str
         "agentic_rag": {
             "answer": agent_result["answer"],
             "citations": agent_result.get("trace", []),
-            "steps": len(agent_result.get("steps", [])),
-            "retrievals": sum(
-                1 for step in agent_result.get("trace", []) 
-                if "grade" in step.get("step_type", "").lower()
-            ),
-            "cost": agent_result.get("metadata", {}).get("cost", 0)
+            "steps": agent_steps,
+            "retrievals": agent_meta.get("retrievals", 1),
+            "retries": agent_meta.get("retries", 0),
+            "cost": agent_cost,
+            "latency_ms": agent_meta.get("latency_ms", 0.0),
         },
         "metrics": {
-            "extra_cost": agent_result.get("metadata", {}).get("cost", 0) - basic_result["metadata"]["cost"],
-            "extra_steps": len(agent_result.get("steps", [])) - basic_result["metadata"]["steps"],
-            "improvement": "agent beat baseline" if "multi-hop" in question.lower() else "similar performance"
+            "extra_cost": agent_cost - basic_result["metadata"]["cost"],
+            "extra_steps": agent_steps - basic_result["metadata"]["steps"],
+            "improvement": (
+                "agent decomposed multi-hop query & graded evidence"
+                if agent_steps > 1
+                else "single-hop comparable to baseline"
+            ),
         }
     }
     

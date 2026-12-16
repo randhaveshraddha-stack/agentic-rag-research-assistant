@@ -32,7 +32,10 @@ class AgentState(TypedDict):
     """
     question: str
     steps: List[Dict[str, Any]]
+    completed_steps: List[int]
     current_step: str
     evidence: Dict[str, Any]
+    retries: int
+    trace: List[Dict[str, Any]]
     answer: str
     metadata: Dict[str, Any]

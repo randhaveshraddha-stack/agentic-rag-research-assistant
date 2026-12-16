@@ -108,15 +108,16 @@ def main():
         if trace:
             print("\n--- TRACE ---")
             for step in trace:
-                print(f"  Step {step.get('step')}: {step.get('step_type')}")
+                details = {k: v for k, v in step.items() if k not in ("step", "step_type")}
+                print(f"  Step {step.get('step')}: {step.get('step_type')} -> {details}")
         
         # Compare with baseline if requested
         if args.compare:
             print("\n--- COMPARISON WITH SIMPLE RAG BASELINE ---")
             comparison = compare_with_basic_rag(question, agent, k=3)
             
-            print(f"Simple RAG steps: {comparison['basic_rag']['steps']}")
-            print(f"Agentic RAG steps: {comparison['agentic_rag']['steps']}")
+            print(f"Simple RAG steps:  {comparison['basic_rag']['steps']} | cost: ${comparison['basic_rag']['cost']:.4f}")
+            print(f"Agentic RAG steps: {comparison['agentic_rag']['steps']} | retries: {comparison['agentic_rag']['retries']} | cost: ${comparison['agentic_rag']['cost']:.4f} | latency: {comparison['agentic_rag']['latency_ms']} ms")
             print(f"Extra cost: ${comparison['metrics']['extra_cost']:.4f}")
             print(f"Assessment: {comparison['metrics']['improvement']}")
         

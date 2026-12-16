@@ -42,6 +42,8 @@ class QuestionPlanner:
         
         sub_questions = self._decompose_question(question)
         tool_routing = self._determine_tools(sub_questions)
+        for i, sq in enumerate(sub_questions):
+            sq["tool"] = tool_routing.get(i, "document")
         
         plan = {
             "original_question": question,
@@ -138,16 +140,14 @@ class QuestionPlanner:
         
         for i, sq in enumerate(sub_questions):
             q = sq["question"].lower()
-            
+
             # Heuristic routing based on question content
-            if any(word in q for word in ["search", "web", "current", "latest", "news"]):
-                tool_routing[i] = "web"
-            elif any(word in q for word in ["document", "paper", "article", "text", "chapter"]):
-                tool_routing[i] = "document"
-            elif any(word in q for word in ["database", "sql", "table", "query", "record"]):
+            if any(word in q for word in ["database", "sql", "table", "query", "record"]):
                 tool_routing[i] = "database"
-            else:
-                # Default to web search for unknown questions
+            elif any(word in q for word in ["current", "latest", "news", "trends", "today", "web"]):
                 tool_routing[i] = "web"
+            else:
+                # Default to local document search first
+                tool_routing[i] = "document"
         
         return tool_routing

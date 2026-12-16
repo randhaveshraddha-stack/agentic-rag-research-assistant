@@ -18,9 +18,11 @@ class WebSearchTool:
         self.api_key = api_key or os.getenv("TAVILY_API_KEY")
         self.max_results = max_results
         self.base_url = "https://api.tavily.com/search"
-        
-        if not self.api_key:
-            print("Warning: TAVILY_API_KEY not set, web search will be disabled")
+
+    @property
+    def is_configured(self) -> bool:
+        """Return True when a non-placeholder Tavily API key is set."""
+        return bool(self.api_key and not self.api_key.startswith("your_"))
             
     def search(self, query: str, include_domains: List[str] = None, 
                exclude_domains: List[str] = None) -> List[Dict[str, Any]]:
@@ -34,7 +36,7 @@ class WebSearchTool:
         Returns:
             List of search results with title, url, content, etc.
         """
-        if not self.api_key:
+        if not self.is_configured:
             return []
             
         try:
