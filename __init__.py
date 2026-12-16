@@ -9,7 +9,7 @@ from .agent.grader import EvidenceGrader
 
 __all__ = [
     "AgenticRAGAgent",
-    "SimpleRAG", 
+    "SimpleRAG",
     "compare_with_basic_rag",
     "DocumentSearchTool",
     "WebSearchTool",

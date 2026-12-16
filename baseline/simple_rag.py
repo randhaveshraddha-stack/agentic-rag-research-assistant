@@ -22,7 +22,7 @@ class SimpleRAG:
         self.llm_model = llm_model or os.getenv("DEFAULT_MODEL", "claude-3-5-sonnet-20240620")
         
         # Initialize document search
-        from ..tools import DocumentSearchTool
+        from tools import DocumentSearchTool
         self.search_tool = DocumentSearchTool(vector_db_path=self.vector_db_path)
         
     def answer(self, question: str, k: int = 5) -> Dict[str, Any]:
@@ -104,7 +104,7 @@ def compare_with_basic_rag(question: str, agentic_agent, k: int = 5) -> Dict[str
         Comparison dict with metrics
     """
     # Run simple RAG
-    from ..baseline import SimpleRAG
+    from baseline import SimpleRAG
     simple_rag = SimpleRAG()
     basic_result = simple_rag.answer(question, k=k)
     

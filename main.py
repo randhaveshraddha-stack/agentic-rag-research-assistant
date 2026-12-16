@@ -11,10 +11,8 @@ from pathlib import Path
 project_root = Path(__file__).parent
 sys.path.insert(0, str(project_root))
 
-import sys
-sys.path.insert(0, str(Path(__file__).parent))
-from agentic_rag.agent.workflow import AgenticRAGAgent
-from agentic_rag.baseline.simple_rag import compare_with_basic_rag
+from agent.workflow import AgenticRAGAgent
+from baseline.simple_rag import compare_with_basic_rag
 
 
 def main():

@@ -13,13 +13,13 @@ DATA_DIR = PROJECT_ROOT / "data"
 LOGS_DIR = PROJECT_ROOT / "logs"
 
 # API Keys
-OPENAAI_API_KEY = os.getenv("OPENAI_API_KEY")
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 TAVILY_API_KEY = os.getenv("TAVILY_API_KEY")
 
 # Default configuration
 DEFAULT_MAX_STEPS = int(os.getenv("MAX_STEPS", "5"))
-DEFAULT_MAX_TOKENS = int(os.getenv("MAX_TOKENS", "4096")
+DEFAULT_MAX_TOKENS = int(os.getenv("MAX_TOKENS", "4096"))
 DEFAULT_MAX_COST = float(os.getenv("MAX_COST", "0.10"))  # in USD
 DEFAULT_MODEL = os.getenv("DEFAULT_MODEL", "claude-3-5-sonnet-20240620")
 

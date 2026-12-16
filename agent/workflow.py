@@ -13,13 +13,10 @@ from pathlib import Path
 from langgraph.graph import StateGraph, END
 from langgraph.checkpoint.memory import MemorySaver
 
-import sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).parent.parent))
 from tools import DocumentSearchTool, WebSearchTool, DatabaseQueryTool
-from ..agent.state import AgentState, AgentStep
-from ..agent.planner import QuestionPlanner
-from ..agent.grader import EvidenceGrader
+from agent.state import AgentState, AgentStep
+from agent.planner import QuestionPlanner
+from agent.grader import EvidenceGrader
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +39,7 @@ class AgenticRAGAgent:
                  max_cost: float = None):
         self.llm_model = llm_model or os.getenv("DEFAULT_MODEL", "claude-3-5-sonnet-20240620")
         self.max_steps = max_steps or int(os.getenv("MAX_STEPS", "5"))
-        self.max_tokens = max_tokens or int(os.getenv("MAX_TOKENS", "4096")
+        self.max_tokens = max_tokens or int(os.getenv("MAX_TOKENS", "4096"))
         self.max_cost = max_cost or float(os.getenv("MAX_COST", "0.10"))
         
         # Initialize components
@@ -57,7 +54,7 @@ class AgenticRAGAgent:
         # Build the workflow graph
         self._workflow = self._build_workflow()
         self._memory = MemorySaver()
-        self._app = self._workflow.compile(checkpoint_saver=self._memory)
+        self._app = self._workflow.compile(checkpointer=self._memory)
         
     @property
     def document_tool(self):
@@ -104,21 +101,14 @@ class AgenticRAGAgent:
         workflow.add_edge("execute", "grade")
         
         # grade -> retrieve (if need retry) or synthesize (if enough evidence)
-        workflow.add_conditional_edge(
-            "grade",
-            self._should_retrieve,
-            {True: "retrieve", False: "synthesize"}
-        )
-        
-        # retrieve -> grade (after re-retrieval)
-        workflow.add_edge("retrieve", "grade")
-        
-        # grade -> synthesize (if now sufficient) or loop back
-        workflow.add_conditional_edge(
+        workflow.add_conditional_edges(
             "grade",
             self._should_continue_or_end,
-            {True: "synthesize", False: "retrieve"}  # Loop if still need more steps
+            {True: "synthesize", False: "retrieve"}
         )
+
+        # retrieve -> grade (after re-retrieval)
+        workflow.add_edge("retrieve", "grade")
         
         # synthesize -> END
         workflow.add_edge("synthesize", END)
@@ -177,7 +167,7 @@ class AgenticRAGAgent:
                 state["completed_steps"].append(i)
         
         state["evidence"] = evidence
-        state["current_step"] = AgentStep.EXECUTE.value
+        state["current_step"] = AgentStep.SEARCH_WEB.value
         
         return state
     
@@ -192,7 +182,7 @@ class AgenticRAGAgent:
                 "source": "vector_db"
             }
         elif tool_name == "web":
-            result = self.web_tool.search(query, max_results=3)
+            result = self.web_tool.search(query)
             return {
                 "type": "web_search",
                 "results": result,
@@ -207,7 +197,7 @@ class AgenticRAGAgent:
             }
         else:
             # Default to web search
-            result = self.web_tool.search(query, max_results=3)
+            result = self.web_tool.search(query)
             return {
                 "type": "web_search",
                 "results": result,
@@ -223,7 +213,7 @@ class AgenticRAGAgent:
             # No evidence yet
             state["metadata"] = state.get("metadata", {})
             state["metadata"]["grading"] = "no_evidence"
-            state["current_step"] = AgentStep.GRADE.value
+            state["current_step"] = AgentStep.GRADE_EVIDENCE.value
             return state
         
         # Grade each tool result
@@ -243,7 +233,7 @@ class AgenticRAGAgent:
         
         state["metadata"] = state.get("metadata", {})
         state["metadata"]["grading"] = grades
-        state["current_step"] = AgentStep.GRADE.value
+        state["current_step"] = AgentStep.GRADE_EVIDENCE.value
         
         # Store grading results for the next step
         state["evidence"]["grades"] = grades
@@ -392,7 +382,10 @@ class AgenticRAGAgent:
         
         # Run the workflow
         try:
-            result = self._app.invoke(initial_state, {"recursion_limit": self.max_steps + 10})
+            result = self._app.invoke(
+                initial_state,
+                {"configurable": {"thread_id": "default"}, "recursion_limit": self.max_steps + 10},
+            )
             
             return {
                 "answer": result.get("answer", "No answer generated"),
